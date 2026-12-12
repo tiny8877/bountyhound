@@ -225,13 +225,14 @@ class BountyHound:
         if have("gau"):
             log("urls", "harvesting historical URLs (gau)...", "c")
             Path(self._f("live.txt")).write_text("\n".join(live))
-            urls.update(run(f"cat {self._f('live.txt')} | gau --subs", timeout=600))
+            urls.update(run(f"cat {self._f('live.txt')} | gau --subs --threads 5",
+                            timeout=300))
         if have("katana"):
             log("urls", "active crawl (katana)...", "c")
             urls.update(run(
                 f"katana -list {self._f('live.txt')} -silent -jc -d 2 "
                 f"-rl {self.rate}",
-                timeout=900,
+                timeout=600,
             ))
         urls = sorted(self.filter_scope(urls))
         Path(self._f("urls.txt")).write_text("\n".join(urls))
@@ -247,9 +248,9 @@ class BountyHound:
         sev = self.args.severity
         lines = run(
             f"nuclei -l {self._f('live.txt')} -silent "
-            f"-severity {sev} -rl {self.rate} "
+            f"-severity {sev} -rl {self.rate} -c 25 "
             f"-jsonl -o {self._f('nuclei.jsonl')}",
-            timeout=2400,
+            timeout=900,
         )
         for l in lines:
             try:
@@ -279,16 +280,28 @@ class BountyHound:
         if not params:
             log("active", "no parameterized in-scope URLs to test", "y")
             return
+        # de-dupe by path+param-names so 1000 near-identical URLs don't explode
+        seen, uniq = set(), []
+        for u in params:
+            key = re.sub(r"=[^&]*", "=", u)
+            if key not in seen:
+                seen.add(key); uniq.append(u)
+        params = uniq
+        total = len(params)
+        if total > self.args.active_max:
+            params = params[:self.args.active_max]
+            log("active", f"capping to {self.args.active_max} of {total} URLs "
+                          f"(raise with --active-max)", "y")
         Path(self._f("params.txt")).write_text("\n".join(params))
-        log("active", f"active-testing {len(params)} parameterized URL(s)", "b")
+        log("active", f"active-testing {len(params)} URL(s) - may take a few min", "b")
 
         # 1) nuclei DAST fuzzing (xss, sqli, ssti, redirect, lfi templates)
         if have("nuclei"):
             log("active", "nuclei DAST fuzzing...", "c")
             lines = run(
                 f"nuclei -l {self._f('params.txt')} -dast -silent "
-                f"-rl {self.rate} -jsonl -o {self._f('nuclei_dast.jsonl')}",
-                timeout=2400,
+                f"-rl {self.rate} -c 25 -jsonl -o {self._f('nuclei_dast.jsonl')}",
+                timeout=1200,
             )
             for l in lines:
                 try:
@@ -309,9 +322,9 @@ class BountyHound:
             log("active", "dalfox XSS scan...", "c")
             lines = run(
                 f"dalfox file {self._f('params.txt')} --silence --no-spinner "
-                f"--format json --output {self._f('dalfox.json')} "
+                f"--worker 30 --format json --output {self._f('dalfox.json')} "
                 f"--delay {max(1,1000//max(self.rate,1))}",
-                timeout=2400, quiet=True,
+                timeout=1200, quiet=True,
             )
             dfx = Path(self._f("dalfox.json"))
             if dfx.exists() and dfx.stat().st_size:
@@ -353,7 +366,7 @@ class BountyHound:
         hits = []
         tested = 0
         for u in params:
-            if tested >= 200:  # safety cap
+            if tested >= 100:  # safety cap
                 break
             parsed = up.urlparse(u)
             q = up.parse_qs(parsed.query)
@@ -369,7 +382,7 @@ class BountyHound:
             try:
                 req = ur.Request(test_url, headers={"User-Agent": "BountyHound"})
                 opener = ur.build_opener(_NoRedirect())
-                resp = opener.open(req, timeout=8)
+                resp = opener.open(req, timeout=5)
                 loc = resp.headers.get("Location", "")
             except Exception as e:
                 loc = getattr(e, "headers", {}) and e.headers.get("Location", "") or ""
@@ -532,6 +545,8 @@ def main():
                          "(sends payloads - authorized targets only)")
     ap.add_argument("--sqlmap", action="store_true",
                     help="add sqlmap to active stage (slow, loud)")
+    ap.add_argument("--active-max", type=int, default=150, dest="active_max",
+                    help="max parameterized URLs to actively test (default 150)")
     ap.add_argument("--yes", action="store_true",
                     help="skip the authorization confirmation prompt")
     args = ap.parse_args()

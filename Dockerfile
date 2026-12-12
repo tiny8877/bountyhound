@@ -49,20 +49,17 @@ RUN pip install --no-cache-dir anthropic
 # Go binaries from the builder
 COPY --from=gobuild /out/ /usr/local/bin/
 
-# App code
+# Pre-pull nuclei templates BEFORE copying app code, so editing the Python
+# scripts doesn't bust this (slow) layer on rebuild. Refresh with: bh update
+RUN nuclei -update-templates || true
+
+# App code (changes here rebuild fast - templates layer above stays cached)
 WORKDIR /opt/bountyhound
 COPY bountyhound.py agent.py entrypoint.sh ./
 COPY scope.example.json identities.example.json requests.example.jsonl ./
 COPY web/ ./web/
 RUN chmod +x entrypoint.sh bountyhound.py agent.py && \
     ln -s /opt/bountyhound/entrypoint.sh /usr/local/bin/bh
-
-# Pre-pull nuclei templates so the image is "ready to use".
-# (Refresh anytime with:  bh update)
-# Runs as root; HOME=/root, which matches the runtime user so the tool's
-# nuclei calls find these templates. Runs as root because naabu SYN scans
-# need raw sockets - fine for a single-tenant pentest box on your own VM.
-RUN nuclei -update-templates || true
 
 RUN mkdir -p /work
 WORKDIR /work
