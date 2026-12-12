@@ -20,3 +20,23 @@ services:
     stdin_open: true
     tty: true
     command: ["help"]
+
+  # Web dashboard: build once (via the service above), then `docker compose up
+  # dashboard` and open http://localhost:8080 in Chrome. Bound to 127.0.0.1
+  # only - no internet exposure, so no auth in v1.
+  dashboard:
+    image: bountyhound:latest
+    container_name: bountyhound-dashboard
+    environment:
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+      - PORT=8080
+      - HOST=0.0.0.0
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ./work:/work
+    cap_add:
+      - NET_RAW
+      - NET_ADMIN
+    command: ["web"]
+    restart: unless-stopped

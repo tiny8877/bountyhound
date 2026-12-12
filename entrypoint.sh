@@ -47,6 +47,7 @@ usage() {
     bh update                Refresh nuclei templates
     bh recon  [args]         Run recon + active scan  (python bountyhound.py)
     bh agent  [args]         Run logic-bug agent      (python agent.py)
+    bh web                   Start the dashboard on 127.0.0.1:8080
     bh shell                 Drop into a bash shell
 
   Typical flow (configs live in the mounted ./work dir on your host):
@@ -70,6 +71,7 @@ case "$cmd" in
   update)  exec nuclei -update-templates ;;
   recon)   exec python3 "$APP/bountyhound.py" "$@" ;;
   agent)   exec python3 "$APP/agent.py" "$@" ;;
+  web)     exec node "$APP/web/server.js" ;;
   shell|bash) exec /bin/bash ;;
   help|--help|-h|"") usage ;;
   *) echo "  unknown command: $cmd"; echo; usage; exit 1 ;;

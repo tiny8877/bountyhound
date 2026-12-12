@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>BountyHound</title>
+<link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+<header>
+  <div class="brand">BountyHound <span>// authorized targets only</span></div>
+  <nav>
+    <button data-tab="programs" class="active">Programs</button>
+    <button data-tab="scan">New Scan</button>
+    <button data-tab="runs">Runs</button>
+  </nav>
+</header>
+
+<main>
+  <!-- PROGRAMS -->
+  <section id="programs" class="tab active">
+    <h2>Programs</h2>
+    <div class="grid">
+      <div class="card">
+        <h3>Add / edit program</h3>
+        <form id="progForm">
+          <input type="hidden" id="progId" />
+          <label>Name<input id="progName" placeholder="acme-public" required /></label>
+          <label>In scope (one per line, <code>*.example.com</code> allowed)
+            <textarea id="inScope" rows="5" placeholder="*.example.com&#10;api.example.com"></textarea></label>
+          <label>Out of scope (one per line)
+            <textarea id="outScope" rows="3" placeholder="blog.example.com"></textarea></label>
+          <div class="row">
+            <button type="submit">Save program</button>
+            <button type="button" id="progReset" class="ghost">Clear</button>
+          </div>
+        </form>
+      </div>
+      <div class="card">
+        <h3>Saved programs</h3>
+        <div id="progList" class="list"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCAN -->
+  <section id="scan" class="tab">
+    <h2>Launch a scan</h2>
+    <div class="card narrow">
+      <label>Program
+        <select id="scanProgram"></select></label>
+      <div class="row">
+        <label class="chk"><input type="checkbox" id="optActive" checked /> Active bug detection (XSS/SQLi/redirect/SSRF)</label>
+      </div>
+      <div class="row">
+        <label class="chk"><input type="checkbox" id="optPorts" /> Port scan (naabu)</label>
+      </div>
+      <label>Rate limit (req/sec)
+        <input type="number" id="optRate" value="20" min="1" max="500" /></label>
+      <label>Nuclei severity
+        <input id="optSeverity" value="low,medium,high,critical" /></label>
+      <label class="chk warn"><input type="checkbox" id="optAuth" /> I have <b>written authorization</b> to test every host in this scope.</label>
+      <button id="launchBtn" disabled>Launch scan</button>
+      <p id="scanMsg" class="msg"></p>
+    </div>
+  </section>
+
+  <!-- RUNS -->
+  <section id="runs" class="tab">
+    <h2>Runs</h2>
+    <div class="grid">
+      <div class="card">
+        <h3>History</h3>
+        <div id="runList" class="list"></div>
+      </div>
+      <div class="card">
+        <div id="runDetail"><p class="muted">Select a run to see its log and findings.</p></div>
+      </div>
+    </div>
+  </section>
+</main>
+<script src="/app.js"></script>
+</body>
+</html>

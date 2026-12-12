@@ -37,9 +37,10 @@ LABEL org.opencontainers.image.title="BountyHound" \
       org.opencontainers.image.description="Authorized recon + active scan + LLM logic agent"
 
 # Runtime deps: libpcap for naabu, git for nuclei template updates, sqlmap,
-# tini for clean signal handling, ca-certs, curl for healthcheck/debug.
+# tini for clean signal handling, ca-certs, curl, nodejs for the dashboard
+# (zero-dep server - no npm needed).
 RUN apt-get update && apt-get install -y --no-install-recommends \
-        libpcap0.8 git ca-certificates curl tini sqlmap \
+        libpcap0.8 git ca-certificates curl tini sqlmap nodejs \
     && rm -rf /var/lib/apt/lists/*
 
 # Python deps (anthropic optional - only needed for the LLM brain)
@@ -52,6 +53,7 @@ COPY --from=gobuild /out/ /usr/local/bin/
 WORKDIR /opt/bountyhound
 COPY bountyhound.py agent.py entrypoint.sh ./
 COPY scope.example.json identities.example.json requests.example.jsonl ./
+COPY web/ ./web/
 RUN chmod +x entrypoint.sh bountyhound.py agent.py && \
     ln -s /opt/bountyhound/entrypoint.sh /usr/local/bin/bh
 
