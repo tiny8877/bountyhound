@@ -1,0 +1,3 @@
+{"method":"GET","url":"https://api.example.com/v1/orders/1001","headers":{},"label":"view own order","owner":"user_a"}
+{"method":"GET","url":"https://api.example.com/v1/users/55/profile","headers":{},"label":"own profile","owner":"user_a"}
+{"method":"POST","url":"https://api.example.com/v1/admin/users/export","headers":{"Content-Type":"application/json"},"body":"{}","label":"admin export","owner":"admin","privileged":true}

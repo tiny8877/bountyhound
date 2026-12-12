@@ -1,0 +1,13 @@
+{
+  "_comment": "Copy to scope.json and edit. Copy-paste directly from the program's scope page. Wildcards: '*.example.com' matches example.com and all subdomains.",
+  "in_scope": [
+    "*.example.com",
+    "api.example.com",
+    "example.io"
+  ],
+  "out_scope": [
+    "blog.example.com",
+    "status.example.com",
+    "*.vendor.example.com"
+  ]
+}

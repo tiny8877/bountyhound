@@ -1,0 +1,5 @@
+[
+  {"name": "user_a", "headers": {"Cookie": "session=PASTE_USER_A_SESSION"}, "privilege": 1},
+  {"name": "user_b", "headers": {"Cookie": "session=PASTE_USER_B_SESSION"}, "privilege": 1},
+  {"name": "admin",  "headers": {"Authorization": "Bearer PASTE_ADMIN_TOKEN"}, "privilege": 9}
+]

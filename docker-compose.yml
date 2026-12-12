@@ -1,0 +1,22 @@
+services:
+  bountyhound:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: bountyhound:latest
+    container_name: bountyhound
+    # Pass your LLM key through for the agent's --llm brain (optional).
+    environment:
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+    # Your configs + all output live here on the host and survive restarts.
+    volumes:
+      - ./work:/work
+    working_dir: /work
+    # naabu SYN scan needs raw sockets; drop these if you only do -sT/connect.
+    cap_add:
+      - NET_RAW
+      - NET_ADMIN
+    # keep an interactive session for `docker compose run`
+    stdin_open: true
+    tty: true
+    command: ["help"]

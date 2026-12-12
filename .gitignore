@@ -1,0 +1,9 @@
+# runtime output & local configs (never commit live scope/sessions)
+runs/
+work/
+__pycache__/
+*.pyc
+scope.json
+identities.json
+requests.jsonl
+.env
